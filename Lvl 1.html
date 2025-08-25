@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Fix the Shoots: Chick-fil-A Bagging Game</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Pacifico&display=swap');
+    body {
+      background: #f9f5ee;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #game-container {
+      width: 900px;
+      margin: 0 auto;
+      position: relative;
+      height: 650px;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+      border: 2px solid #e6e3df;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #order-screen {
+      position: absolute;
+      top: 28px;
+      right: 36px;
+      background: #d41a2a;
+      color: #fff;
+      border-radius: 12px;
+      padding: 22px 30px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.11);
+      font-size: 1.25rem;
+      font-weight: 600;
+      z-index: 10;
+      letter-spacing: 1px;
+      min-width: 220px;
+    }
+    #order-screen .order-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      text-align: center;
+      letter-spacing: 2px;
+      text-shadow: 0px 1px 6px #a00a18;
+    }
+    #order-screen ul {
+      font-size: 1.15rem;
+      font-weight: 500;
+      margin: 0;
+      padding: 0 0 0 15px;
+    }
+    #order-screen li {
+      margin-bottom: 5px;
+    }
+    #bag-area {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 120px;
+      width: 220px;
+      height: 310px;
+      z-index: 10;
+      pointer-events: none;
+      transition: filter 0.22s;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+    }
+    .bag {
+      position: relative;
+      width: 200px;
+      height: 300px;
+      background: #ffffff;
+      box-shadow: 0 15px 25px rgba(0, 0, 0, 0.2);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid #ccc;
+      clip-path: polygon(
+        0% 15px,
+        10% 0px,
+        20% 15px,
+        30% 0px,
+        40% 15px,
+        50% 0px,
+        60% 15px,
+        70% 0px,
+        80% 15px,
+        90% 0px,
+        100% 15px,
+        100% 100%,
+        0% 100%
+      );
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bag::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -15px;
+      width: 15px;
+      height: 100%;
+      background: linear-gradient(to right, #f5f5f5 0%, #ffffff 100%);
+      transform: skewY(-5deg);
+      transform-origin: top right;
+      box-shadow: inset -2px 0 3px rgba(0,0,0,0.1);
+    }
+    .bag::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: -15px;
+      width: 15px;
+      height: 100%;
+      background: linear-gradient(to left, #f5f5f5 0%, #ffffff 100%);
+      transform: skewY(5deg);
+      transform-origin: top left;
+      box-shadow: inset 2px 0 3px rgba(0,0,0,0.1);
+    }
+    .folded-edge {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 20px;
+      height: 100%;
+      background: linear-gradient(to left, #dcdcdc, #ffffff);
+      clip-path: polygon(100% 0, 0 0, 100% 100%);
+      box-shadow: inset 0 0 5px rgba(0,0,0,0.1);
+      z-index: 2;
+    }
+    .cfa-logo-bag {
+      position: absolute;
+      left: 50%;
+      top: 36%;
+      transform: translate(-50%, -50%);
+      width: 140px;
+      z-index: 3;
+      opacity: 0.97;
+    }
+    .bag-text {
+      position: absolute;
+      left: 50%;
+      top: 70%;
+      transform: translate(-50%, -50%);
+      width: 80%;
+      text-align: center;
+      font-size: 1.25rem;
+      color: #d41a2a;
+      font-weight: 700;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      z-index: 5;
+      pointer-events: none;
+      line-height: 1.25;
+    }
+
+    #shoot-area {
+      position: absolute;
+      bottom: 38px;
+      left: 0;
+      width: 100%;
+      height: 220px;
+      background: linear-gradient(to top, #ede8e4 85%, #fff0e6 100%);
+      border-top: 7px solid #bdb7b0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      z-index: 5;
+    }
+    #shoot-counter {
+      position: relative;
+      width: 700px;
+      height: 120px;
+      background: #f2e5d8;
+      border-radius: 18px 18px 0 0;
+      border: 3px solid #cfc1b2;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      z-index: 6;
+    }
+    #shoot-chute {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: -36px;
+      width: 140px;
+      height: 54px;
+      background: #bdb7b0;
+      border-radius: 0 0 40px 40px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.11);
+      z-index: 8;
+      border-top: 3px solid #9c8b7c;
+    }
+    .food-item {
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.16s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 10px;
+      z-index: 10;
+      user-select: none;
+    }
+    .food-item:hover {
+      transform: scale(1.08) translateY(-8px);
+      z-index: 15;
+    }
+    #win-overlay, #fail-overlay {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(255,255,255,0.93);
+      z-index: 99;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-family: inherit;
+    }
+    #win-overlay h1 {
+      font-size: 2.8rem;
+      color: #d41a2a;
+      margin-bottom: 16px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-shadow: 0px 2px 12px #fff1e6;
+    }
+    #win-overlay h2 {
+      font-size: 1.7rem;
+      color: #137c2b;
+      margin-bottom: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    #fail-overlay h1 {
+      font-size: 2.2rem;
+      color: #b7410e;
+      margin-bottom: 18px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .replay-btn {
+      background: #d41a2a;
+      color: #fff;
+      font-size: 1.2rem;
+      font-weight: 700;
+      border-radius: 10px;
+      padding: 15px 34px;
+      border: none;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.09);
+      cursor: pointer;
+      margin-top: 18px;
+      transition: background 0.16s;
+      letter-spacing: 1px;
+    }
+    .replay-btn:hover {
+      background: #a10e1e;
+    }
+    @media (max-width: 1000px) {
+      #game-container { width: 98vw; }
+      #shoot-counter { width: 95vw; }
+    }
+    @media (max-width: 700px) {
+      #order-screen { min-width: 120px; padding: 10px 12px; font-size: 1rem;}
+      #bag-area { width: 110px; height: 140px;}
+      .bag { width: 100px; height: 150px;}
+    }
+  </style>
+</head>
+<body>
+  <!-- Hidden SVG symbol for logo -->
+  <svg width="0" height="0" style="position:absolute;">
+    <defs>
+      <symbol id="cfa-logo-red" viewBox="0 0 500 150">
+        <linearGradient id="redGradientSymbol" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#E31B23" />
+          <stop offset="100%" stop-color="#9F1315" />
+        </linearGradient>
+        <filter id="shadowSymbol" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="2" dy="2" stdDeviation="2" flood-color="#990000" flood-opacity="0.4"/>
+        </filter>
+        <text
+          x="20" y="100"
+          font-family="'Pacifico', cursive"
+          font-size="80"
+          fill="url(#redGradientSymbol)"
+          filter="url(#shadowSymbol)"
+        >
+          Chick-fil-A
+        </text>
+      </symbol>
+      <symbol id="cfa-logo-white" viewBox="0 0 500 150">
+        <text
+          x="20" y="100"
+          font-family="'Pacifico', cursive"
+          font-size="80"
+          fill="#fff"
+          filter="url(#shadowSymbol)"
+        >
+          Chick-fil-A
+        </text>
+      </symbol>
+    </defs>
+  </svg>
+  <div id="game-container">
+    <div id="order-screen">
+      <div class="order-title">Order #241</div>
+      <ul>
+        <li>8ct Nuggets</li>
+        <li>30ct Nuggets</li>
+        <li>2 Medium Fries</li>
+        <li>3 Cookies</li>
+      </ul>
+    </div>
+    <div id="bag-area">
+      <div class="bag">
+        <div class="folded-edge"></div>
+        <svg class="cfa-logo-bag" viewBox="0 0 500 150">
+          <use href="#cfa-logo-red"/>
+        </svg>
+        <div class="bag-text">
+          Greyson G<br>
+          Grey Toyota Tacoma
+        </div>
+      </div>
+    </div>
+    <div id="shoot-area">
+      <div id="shoot-counter"></div>
+      <div id="shoot-chute"></div>
+    </div>
+    <div id="win-overlay" style="display:none;">
+      <h1>Kersh Congratulates You!!</h1>
+      <h2>You Won!</h2>
+    </div>
+    <div id="fail-overlay" style="display:none;">
+      <h1>Oops! Wrong item.<br>Try again!</h1>
+      <button class="replay-btn" onclick="resetGame()">Replay</button>
+    </div>
+  </div>
+  <script>
+    function logoSVG(redOrWhite, width, height, x, y) {
+      return `<svg width="${width}" height="${height}" x="${x}" y="${y}" viewBox="0 0 500 150">
+        <use href="#cfa-logo-${redOrWhite}"/>
+      </svg>`;
+    }
+    function boxSVG(type) {
+      if(type === "8ct") {
+        return `
+        <svg width="72" height="56" viewBox="0 0 72 56">
+          <rect x="3" y="13" width="66" height="34" rx="9" fill="#fff" stroke="#d41a2a" stroke-width="3"/>
+          <rect x="0" y="0" width="72" height="22" rx="7" fill="#fff" stroke="#b7410e" stroke-width="2"/>
+          ${logoSVG("red", 58, 18, 7, 21)}
+          <ellipse cx="20" cy="35" rx="5" ry="3.4" fill="#b9955a"/>
+          <ellipse cx="35" cy="39" rx="5" ry="3.4" fill="#b9955a"/>
+          <ellipse cx="50" cy="34" rx="4" ry="3" fill="#b9955a"/>
+          <ellipse cx="28" cy="30" rx="3" ry="2" fill="#8a6133"/>
+          <ellipse cx="43" cy="32" rx="2" ry="1.5" fill="#8a6133"/>
+        </svg>`;
+      }
+      if(type === "12ct") {
+        return `
+        <svg width="78" height="59" viewBox="0 0 78 59">
+          <rect x="4" y="15" width="70" height="36" rx="9" fill="#fff" stroke="#d41a2a" stroke-width="3"/>
+          <rect x="0" y="0" width="78" height="24" rx="8" fill="#d41a2a" stroke="#b7410e" stroke-width="2"/>
+          ${logoSVG("white", 68, 18, 5, 2)}
+          <ellipse cx="21" cy="37" rx="5.7" ry="3.7" fill="#b9955a"/>
+          <ellipse cx="38" cy="41" rx="5.7" ry="3.7" fill="#b9955a"/>
+          <ellipse cx="56" cy="35" rx="4.7" ry="2.7" fill="#b9955a"/>
+          <ellipse cx="32" cy="33" rx="2.5" ry="2" fill="#8a6133"/>
+          <ellipse cx="47" cy="36" rx="2.2" ry="1.6" fill="#8a6133"/>
+          <ellipse cx="61" cy="40" rx="2.5" ry="2" fill="#8a6133"/>
+        </svg>`;
+      }
+      if(type === "30ct") {
+        return `
+        <svg width="105" height="66" viewBox="0 0 105 66">
+          <rect x="8" y="20" width="89" height="40" rx="15" fill="#fff" stroke="#d41a2a" stroke-width="4"/>
+          <rect x="0" y="0" width="105" height="28" rx="12" fill="#fff" stroke="#b7410e" stroke-width="3"/>
+          ${logoSVG("red", 90, 27, 7, 22)}
+          <ellipse cx="28" cy="48" rx="8" ry="5" fill="#b9955a"/>
+          <ellipse cx="62" cy="51" rx="8" ry="5" fill="#b9955a"/>
+          <ellipse cx="80" cy="44" rx="7" ry="4" fill="#b9955a"/>
+          <ellipse cx="45" cy="38" rx="4.5" ry="3" fill="#8a6133"/>
+          <ellipse cx="74" cy="40" rx="3.7" ry="2.5" fill="#8a6133"/>
+        </svg>`;
+      }
+      if(type === "fries") {
+        return `
+        <svg width="54" height="68" viewBox="0 0 54 68">
+          <rect x="6" y="22" width="42" height="40" rx="12" fill="#fff0e6" stroke="#d41a2a" stroke-width="3"/>
+          <rect x="0" y="0" width="54" height="32" rx="14" fill="#d41a2a" stroke="#b7410e" stroke-width="2"/>
+          ${logoSVG("white", 48, 14, 3, 8)}
+          <rect x="14" y="26" width="6" height="22" rx="2" fill="#fde090"/>
+          <rect x="22" y="24" width="5" height="25" rx="2" fill="#f7d381"/>
+          <rect x="30" y="28" width="7" height="18" rx="2" fill="#fbe79a"/>
+        </svg>`;
+      }
+      if(type === "fries-small") {
+        return `
+        <svg width="54" height="68" viewBox="0 0 54 68">
+          <rect x="6" y="22" width="42" height="40" rx="12" fill="#fff" stroke="#d41a2a" stroke-width="3"/>
+          <rect x="0" y="0" width="54" height="32" rx="14" fill="#fff" stroke="#b7410e" stroke-width="2"/>
+          ${logoSVG("red", 48, 14, 3, 8)}
+          <rect x="14" y="26" width="6" height="18" rx="2" fill="#fde090"/>
+          <rect x="22" y="28" width="5" height="15" rx="2" fill="#f7d381"/>
+          <rect x="30" y="30" width="7" height="12" rx="2" fill="#fbe79a"/>
+        </svg>`;
+      }
+      if(type === "cookie") {
+        return `
+        <svg width="46" height="46" viewBox="0 0 46 46">
+          <ellipse cx="23" cy="24" rx="21" ry="17" fill="#fff" stroke="#d41a2a" stroke-width="2"/>
+          <ellipse cx="23" cy="17" rx="19" ry="12" fill="#d41a2a" stroke="#b7410e" stroke-width="2"/>
+          ${logoSVG("red", 38, 12, 4, 10)}
+          <ellipse cx="23" cy="27" rx="13" ry="8" fill="#e8bb7f"/>
+          <circle cx="17" cy="28" r="2.2" fill="#76452d"/>
+          <circle cx="27" cy="32" r="1.8" fill="#76452d"/>
+          <circle cx="22" cy="24" r="1.5" fill="#76452d"/>
+        </svg>`;
+      }
+      return "";
+    }
+
+    const correctOrder = [
+      { type: "8ct", label: "8ct Nuggets" },
+      { type: "30ct", label: "30ct Nuggets" },
+      { type: "fries", label: "Medium Fries" },
+      { type: "fries", label: "Medium Fries" },
+      { type: "cookie", label: "Cookie" },
+      { type: "cookie", label: "Cookie" },
+      { type: "cookie", label: "Cookie" }
+    ];
+
+    let failed = false;
+    let clickedItems = [];
+
+    function shuffleArray(array) {
+      let arr = array.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function getShootItems() {
+      let items = [
+        { type: "8ct", label: "8ct Nuggets" },
+        { type: "12ct", label: "12ct Nuggets" },
+        { type: "30ct", label: "30ct Nuggets" },
+        { type: "fries", label: "Medium Fries" },
+        { type: "fries-small", label: "Medium Fries" },
+        { type: "cookie", label: "Cookie" }
+      ];
+      return shuffleArray(items);
+    }
+
+    function countPicked(type, label) {
+      if (label.includes("Fries") && (type === "fries" || type === "fries-small")) {
+        return clickedItems.filter(f => f.label.includes("Fries") && (f.type === "fries" || f.type === "fries-small")).length;
+      }
+      return clickedItems.filter(f => f.type == type && f.label == label).length;
+    }
+
+    function canPick(food) {
+      if (food.label.includes("Fries") && (food.type === "fries" || food.type === "fries-small")) {
+        let neededCount = correctOrder.filter(f => f.label.includes("Fries")).length;
+        let pickedCount = countPicked(food.type, food.label);
+        return neededCount > pickedCount;
+      }
+      let neededCount = correctOrder.filter(f => f.type == food.type && f.label == food.label).length;
+      let pickedCount = countPicked(food.type, food.label);
+      return neededCount > pickedCount;
+    }
+
+    function renderShoot() {
+      const shootCounter = document.getElementById('shoot-counter');
+      shootCounter.innerHTML = "";
+      const items = getShootItems();
+      items.forEach(food => {
+        const el = document.createElement('div');
+        el.className = "food-item";
+        el.innerHTML = boxSVG(food.type);
+        el.onclick = () => onFoodClick(food);
+        shootCounter.appendChild(el);
+      });
+    }
+
+    function updateBagVisual() {
+      const bag = document.querySelector('.bag');
+      bag.style.transform = "scale(1.07)";
+      setTimeout(() => { bag.style.transform = "scale(1)"; }, 150);
+    }
+
+    function showWin() {
+      document.getElementById('win-overlay').style.display = 'flex';
+      document.getElementById('fail-overlay').style.display = 'none';
+    }
+    function showFail() {
+      document.getElementById('fail-overlay').style.display = 'flex';
+      document.getElementById('win-overlay').style.display = 'none';
+    }
+    function hideOverlays() {
+      document.getElementById('win-overlay').style.display = 'none';
+      document.getElementById('fail-overlay').style.display = 'none';
+    }
+
+    function onFoodClick(food) {
+      if (failed) return;
+      if (food.label.includes("Fries") && (food.type === "fries" || food.type === "fries-small")) {
+        let neededCount = correctOrder.filter(f => f.label.includes("Fries")).length;
+        let pickedCount = countPicked(food.type, food.label);
+        if (neededCount > pickedCount) {
+          clickedItems.push({ type: food.type, label: "Medium Fries" });
+          updateBagVisual();
+          if (clickedItems.length >= correctOrder.length) {
+            showWin();
+          } else {
+            renderShoot();
+          }
+        } else {
+          failed = true;
+          showFail();
+        }
+        return;
+      }
+      let neededCount = correctOrder.filter(f => f.type == food.type && f.label == food.label).length;
+      let pickedCount = countPicked(food.type, food.label);
+      if (neededCount > pickedCount) {
+        clickedItems.push(food);
+        updateBagVisual();
+        if (clickedItems.length >= correctOrder.length) {
+          showWin();
+        } else {
+          renderShoot();
+        }
+      } else {
+        failed = true;
+        showFail();
+      }
+    }
+
+    function resetGame() {
+      failed = false;
+      clickedItems = [];
+      hideOverlays();
+      updateBagVisual();
+      renderShoot();
+    }
+
+    function initGame() {
+      updateBagVisual();
+      renderShoot();
+      hideOverlays();
+    }
+
+    window.onload = initGame;
+  </script>
+</body>
+</html>
